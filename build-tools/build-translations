@@ -13,7 +13,13 @@ const UI_TRANSLATIONS_PATH = path.resolve(ROOT_PATH, 'translations');
 const OUTPUT_PATH = path.resolve(ROOT_PATH, 'play.pokemonshowdown.com/data/text');
 
 /** Mods the client ships data for (see build-indexes) */
-const CLIENT_MODS = ['gen3rs', 'gen3frlg', 'gen5bw1', 'gen7letsgo', 'gen8bdsp', 'gen9ssb', 'champions'];
+const CLIENT_MODS = ['gen3rs', 'gen3frlg', 'gen5bw1', 'gen7letsgo', 'gen8bdsp', 'gen9ssb', 'champions', 'gen4kaizo'];
+/**
+ * Client mod IDs must look like `gen<N>...`, so client mods whose server mod is named differently
+ * map to it here. Platinum Kaizo: the server's mod is data/mods/platinumkaizo-all.
+ */
+const CLIENT_MOD_SOURCES = { gen4kaizo: 'platinumkaizo-all' };
+const serverModFor = mod => CLIENT_MOD_SOURCES[mod] || mod;
 
 function es3stringify(obj) {
 	const buf = JSON.stringify(obj);
@@ -37,7 +43,7 @@ function getLanguages() {
 
 function addModText(Dex, text) {
 	for (const mod of CLIENT_MODS) {
-		const modData = Dex.mod(mod).data;
+		const modData = Dex.mod(serverModFor(mod)).data;
 		for (const table of ['Moves', 'Abilities', 'Items']) {
 			for (const id in modData[table]) {
 				const { desc, shortDesc } = modData[table][id];
@@ -72,6 +78,7 @@ function buildTextFiles(Dex, selectedLanguages = null, options = {}) {
 
 exports.buildTextFiles = buildTextFiles;
 exports.CLIENT_MODS = CLIENT_MODS;
+exports.serverModFor = serverModFor;
 
 if (require.main === module) {
 	const Dex = require('../caches/pokemon-showdown/dist/sim/dex').Dex;

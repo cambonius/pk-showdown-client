@@ -3547,6 +3547,9 @@ export class Battle {
 			if (this.format.isChampions) {
 				this.dex = Dex.mod('champions' as ID);
 			}
+			if (this.format.mod === 'gen4kaizo') {
+				this.dex = Dex.mod('gen4kaizo' as ID);
+			}
 			this.log(args);
 			break;
 		}

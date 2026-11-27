@@ -518,6 +518,24 @@ Storage.initTestClient = function () {
 
 	Storage.whenAppLoaded(function (app) {
 		var get = $.get;
+		var post = $.post;
+		if (Config.selfhosted) {
+			// A Pokemon Showdown server is serving this page itself (e.g. Platinum Kaizo).
+			// Its own files (like /config/coil.json) are same-origin, so fetch them normally.
+			// Other sites (the official login server, Smogon) refuse cross-origin requests, so
+			// skip those instead of asking the user to copy data across by hand.
+			var sameOrigin = function (uri) {
+				return uri[0] === '/' && uri[1] !== '/';
+			};
+			$.get = function (uri, data, callback, type) {
+				if (sameOrigin(uri)) return get(uri, data, callback, type);
+			};
+			$.post = function (uri, data, callback, type) {
+				if (sameOrigin(uri)) return post(uri, data, callback, type);
+			};
+			Storage.whenPrefsLoaded.load();
+			return;
+		}
 		$.get = function (uri, data, callback, type) {
 			if (type === 'html') {
 				uri += '&testclient';
@@ -539,7 +557,6 @@ Storage.initTestClient = function () {
 				app.addPopup(ProxyPopup, { uri: uri, callback: callback });
 			}
 		};
-		var post = $.post;
 		$.post = function (uri, data, callback, type) {
 			if (type === 'html') {
 				uri += '&testclient';

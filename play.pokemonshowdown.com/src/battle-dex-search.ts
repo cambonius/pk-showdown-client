@@ -672,7 +672,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 	 */
 	set: Dex.PokemonSet | null = null;
 
-	protected formatType: 'doubles' | 'bdsp' | 'bdspdoubles' | 'rs' | 'frlg' | 'bw1' | 'letsgo' | 'metronome' | 'natdex' |
+	protected formatType: 'doubles' | 'bdsp' | 'bdspdoubles' | 'rs' | 'frlg' | 'bw1' | 'kaizo' | 'letsgo' | 'metronome' | 'natdex' |
 		'nfe' | 'ssdlc1' | 'ssdlc1doubles' | 'predlc' | 'predlcdoubles' | 'svdlc1' | 'svdlc1doubles' | 'stadium' | 'lc' |
 		'champions' | 'championsdoubles' | 'natdexchampions' | null = null;
 	isDoubles = false;
@@ -782,6 +782,11 @@ abstract class BattleTypedSearch<T extends SearchType> {
 			this.formatType = 'frlg';
 			this.dex = Dex.mod('gen3frlg' as ID);
 			format = format.slice(4) as ID;
+		}
+		if (format.includes('platinumkaizo')) {
+			this.formatType = 'kaizo';
+			this.dex = Dex.mod('gen4kaizo' as ID);
+			this.isDoubles = format.includes('doubles');
 		}
 		if (format === 'partnersincrime') this.formatType = 'doubles';
 		if (format.startsWith('ffa') || format === 'freeforall') this.formatType = 'doubles';
@@ -921,6 +926,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		case 'bw1': return 'gen5bw1';
 		case 'rs': return 'gen3rs';
 		case 'frlg': return 'gen3frlg';
+		case 'kaizo': return 'gen4kaizo';
 		case 'nfe': return `gen${gen}nfe`;
 		case 'lc': return `gen${gen}lc`;
 		case 'ssdlc1': return 'gen8dlc1';
@@ -1212,6 +1218,10 @@ class BattlePokemonSearch extends BattleTypedSearch<'pokemon'> {
 		else if (format === 'doublesnu') tierSet = tierSet.slice(slices.DNU || slices.DUU);
 		else if (this.formatType?.startsWith('bdsp') || this.formatType === 'letsgo' || this.formatType === 'stadium') {
 			tierSet = tierSet.slice(slices.Uber);
+		} else if (this.formatType === 'kaizo') {
+			// Kaizo tier formats list their own tier and below; other Kaizo formats list everything
+			const kaizoTier = (['OU', 'UU', 'RU', 'NU'] as const).find(tier => format.endsWith(toID(tier)));
+			tierSet = tierSet.slice(kaizoTier ? slices[kaizoTier] : slices.AG);
 		} else if (this.formatType === 'rs' || this.formatType === 'frlg') {
 			tierSet = tierSet.slice(slices.Regular);
 		} else if (!isDoublesOrBS) {

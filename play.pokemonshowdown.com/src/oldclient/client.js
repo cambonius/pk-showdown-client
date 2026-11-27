@@ -218,7 +218,8 @@ function toId() {
 		 */
 		getActionPHP: function () {
 			var ret = '/~~' + Config.server.id + '/action.php';
-			if (Config.testclient) {
+			// a self-hosted server (Platinum Kaizo) answers action.php itself
+			if (Config.testclient && !Config.selfhosted) {
 				ret = 'https://' + Config.routes.client + ret;
 			}
 			return (this.getActionPHP = function () {
@@ -286,6 +287,13 @@ function toId() {
 				return;
 			}
 
+			if (Config.noguestsecurity) {
+				// The server has `noguestsecurity` on (no login server): just ask for the name.
+				try { localStorage.setItem('showdown_noguestsecurity_name', name); } catch (e) {}
+				app.trigger('loggedin');
+				app.send('/trn ' + name);
+				return;
+			}
 			if (this.get('userid') !== userid) {
 				var self = this;
 				$.post(this.getActionPHP(), {
@@ -342,6 +350,15 @@ function toId() {
 				 */
 				this.challstr = challstr;
 				var self = this;
+				if (Config.noguestsecurity) {
+					// No login server: reuse the last name picked on this computer, if any.
+					this.loaded = true;
+					var savedName = null;
+					try { savedName = localStorage.getItem('showdown_noguestsecurity_name'); } catch (e) {}
+					if (savedName) app.send('/trn ' + savedName);
+					app.topbar.updateUserbar();
+					return;
+				}
 				$.post(this.getActionPHP(), {
 					act: 'upkeep',
 					challstr: this.challstr
@@ -369,10 +386,14 @@ function toId() {
 		 * Log out from the server (but remain connected as a guest).
 		 */
 		logout: function () {
-			$.post(this.getActionPHP(), {
-				act: 'logout',
-				userid: this.get('userid')
-			});
+			if (Config.noguestsecurity) {
+				try { localStorage.removeItem('showdown_noguestsecurity_name'); } catch (e) {}
+			} else {
+				$.post(this.getActionPHP(), {
+					act: 'logout',
+					userid: this.get('userid')
+				});
+			}
 			app.send('/logout');
 			app.trigger('init:socketclosed', "You have been logged out and disconnected.<br /><br />If you wanted to change your name while staying connected, use the 'Change Name' button or the '/nick' command.", false);
 			app.socket.close();

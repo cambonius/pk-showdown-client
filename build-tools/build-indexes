@@ -27,7 +27,7 @@ child_process.execSync('npm run build', { cwd: 'caches/pokemon-showdown' });
 console.log("DONE");
 
 const Dex = require('../caches/pokemon-showdown/dist/sim/dex').Dex;
-const { CLIENT_MODS } = require('./build-translations');
+const { CLIENT_MODS, serverModFor } = require('./build-translations');
 const CompoundWordNames = require('../caches/pokemon-showdown/dist/data/aliases').CompoundWordNames;
 const toID = Dex.toID;
 process.stdout.write("Loading gen 6 data... ");
@@ -276,6 +276,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		8.6, 8.4, 8.2, -8.4, -8.6,
 		7.1,
 		5.1,
+		4.8, // Platinum Kaizo
 		3.1, 3.11,
 	];
 
@@ -301,6 +302,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const isBW1 = genIdent === 5.1;
 		const isRS = genIdent === 3.1;
 		const isFRLG = genIdent === 3.11;
+		const isKaizo = genIdent === 4.8;
 		const gen = (() => {
 			let genStr = 'gen' + genNum;
 			if (isSSDLC1) genStr += 'dlc1';
@@ -313,9 +315,12 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (isBW1) genStr += 'bw1';
 			if (isRS) genStr += 'rs';
 			if (isFRLG) genStr += 'frlg';
+			if (isKaizo) genStr += 'kaizo';
 			if (isChampions || isNDChampions) genStr = 'champions';
 			return genStr;
 		})();
+		// the server mod this table's data comes from (`gen4kaizo` -> `platinumkaizo-all`)
+		const genDex = Dex.mod(serverModFor(gen));
 		// process.stdout.write("" + gen + (isDoubles ? " doubles" : "") + "... ");
 		const pokemon = Object.keys(Dex.data.Pokedex);
 		pokemon.sort();
@@ -324,8 +329,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const metagameBans = {};
 		const nonstandardMoves = [];
 		for (const id of pokemon) {
-			const species = Dex.mod(gen).species.get(id);
-			const baseSpecies = Dex.mod(gen).species.get(species.baseSpecies);
+			const species = genDex.species.get(id);
+			const baseSpecies = genDex.species.get(species.baseSpecies);
 			if (species.gen > genNum) continue;
 			const speciesTier = (() => {
 				if (isMetBattle) {
@@ -365,7 +370,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					let tier = species.tier;
 					const lc = Dex.formats.get(gen + 'lc');
 					const lcBanlist = Dex.formats.getRuleTable(lc);
-					const prevoSpecies = Dex.mod(gen).species.get(species.prevo);
+					const prevoSpecies = genDex.species.get(species.prevo);
 					if (!species.nfe || (prevoSpecies.exists && prevoSpecies.gen <= genNum) || lcBanlist.isBannedSpecies(species)) {
 						tier = 'Illegal';
 					}
@@ -388,6 +393,14 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					if (species.tier === 'NFE') return 'NFE';
 					if (species.tier === 'LC') return 'LC';
 					return 'Regular';
+				}
+				if (isKaizo) {
+					// Kaizo tiers come from the server mod (data/mods/platinumkaizo-all/tiers.ts)
+					if (species.isNonstandard) {
+						if (species.isNonstandard === 'Unobtainable') return 'Unreleased';
+						return 'Illegal';
+					}
+					return species.tier;
 				}
 				if (isRS) {
 					if (species.isNonstandard) {
@@ -587,7 +600,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable.overrideTier = overrideTier;
 			BattleTeambuilderTable.metagameBans = metagameBans;
 			BattleTeambuilderTable.formatSlices = formatSlices;
-		} else if (isBW1 || isRS || isFRLG) {
+		} else if (isBW1 || isRS || isFRLG || isKaizo) {
 			BattleTeambuilderTable[gen] = {};
 			BattleTeambuilderTable[gen].overrideTier = overrideTier;
 			BattleTeambuilderTable[gen].tiers = tiers;
@@ -613,6 +626,9 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const tierOrder = (() => {
 			if (isVGC || isGen9BH) {
 				return ["Mythical", "Restricted", "Regular", "NFE", "LC"];
+			}
+			if (isKaizo) {
+				return ["AG", "Uber", "OU", "UU", "RU", "NU", "NFE", "LC"];
 			}
 			if (isRS) {
 				return ["Regular", "NFE", "LC", "Uber"];
@@ -666,7 +682,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const unreleasedItems = [];
 		if (genNum === 6) unreleasedItems.push(['header', "Unreleased"]);
 		for (const id of itemList) {
-			const item = Dex.mod(gen).items.get(id);
+			const item = genDex.items.get(id);
 			if (item.gen > genNum) {
 				continue;
 			}
@@ -1022,6 +1038,20 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen5bw1'].learnsets[id][moveid] = '5';
 		}
 	}
+	// Platinum Kaizo: only Gen 4 sources count (the mod replaces learnsets with Kaizo's own)
+	const KaizoDex = Dex.mod(serverModFor('gen4kaizo'));
+	for (const id in KaizoDex.data.Learnsets) {
+		const species = KaizoDex.species.get(id);
+		if (!species.exists || species.gen > 4) continue;
+		if (species.isNonstandard && !['Unobtainable'].includes(species.isNonstandard)) continue;
+		const learnset = KaizoDex.data.Learnsets[id].learnset;
+		if (!learnset) continue;
+		BattleTeambuilderTable['gen4kaizo'].learnsets[id] = {};
+		for (const moveid in learnset) {
+			if (!learnset[moveid].some(source => source.startsWith('4'))) continue;
+			BattleTeambuilderTable['gen4kaizo'].learnsets[id][moveid] = '4';
+		}
+	}
 	const LGLearnsets = Dex.mod('gen7letsgo').data.Learnsets;
 	for (const id in LGLearnsets) {
 		const species = Dex.mod('gen7letsgo').species.get(id);
@@ -1308,16 +1338,21 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	//
 
 	for (const mod of CLIENT_MODS) {
-		const modDex = Dex.mod(mod);
+		const modDex = Dex.mod(serverModFor(mod));
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
+		// Platinum Kaizo moves later-gen moves/items into Gen 4, and changes weights
+		const isKaizo = mod === 'gen4kaizo';
+		const speciesKeys = isKaizo ? [...overrideSpeciesKeys, 'weightkg'] : overrideSpeciesKeys;
+		const moveKeys = isKaizo ? [...overrideMoveKeys, 'gen'] : overrideMoveKeys;
+		const itemKeys = isKaizo ? [...overrideItemKeys, 'gen'] : overrideItemKeys;
 
 		const overrideSpeciesData = {};
 		BattleTeambuilderTable[mod].overrideSpeciesData = overrideSpeciesData;
 		for (const id in modData.Pokedex) {
 			const modEntry = modDex.species.get(id);
 			const parentEntry = parentDex.species.get(id);
-			for (const key of overrideSpeciesKeys) {
+			for (const key of speciesKeys) {
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideSpeciesData[id]) overrideSpeciesData[id] = {};
 					overrideSpeciesData[id][key] = modEntry[key];
@@ -1330,7 +1365,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Moves) {
 			const modEntry = modDex.moves.get(id);
 			const parentEntry = parentDex.moves.get(id);
-			for (const key of overrideMoveKeys) {
+			for (const key of moveKeys) {
 				if (key === 'category' && modDex.gen <= 3) continue;
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideMoveData[id]) overrideMoveData[id] = {};
@@ -1357,7 +1392,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Items) {
 			const modEntry = modDex.items.get(id);
 			const parentEntry = parentDex.items.get(id);
-			for (const key of overrideItemKeys) {
+			for (const key of itemKeys) {
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideItemData[id]) overrideItemData[id] = {};
 					overrideItemData[id][key] = modEntry[key];
