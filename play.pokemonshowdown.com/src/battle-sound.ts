@@ -110,20 +110,62 @@ export interface PKBattleTheme {
 }
 
 export const PKBattleThemes: PKBattleTheme[] = [
-	{ id: 'seqbatrain', name: "Battle! (Trainer Battle)", file: "26. Battle! (Trainer Battle).mp3", loopstart: 13043, loopend: 96522 },
-	{ id: 'seqbarival', name: "Battle! (Rival)", file: "40. Battle! (Rival).mp3", loopstart: 13115, loopend: 65574 },
-	{ id: 'seqbagym', name: "Battle! (Gym Leader)", file: "46. Battle! (Gym Leader).mp3", loopstart: 13333, loopend: 92000 },
-	{ id: 'seqbaginga', name: "Battle! (Team Galactic)", file: "55. Battle! (Team Galactic).mp3", loopstart: 13043, loopend: 75652 },
-	{ id: 'seqbaginga3', name: "Battle! (Team Galactic Commander)", file: "60. Battle! (Team Galactic Commander).mp3", loopstart: 12000, loopend: 69600 },
-	{ id: 'seqbaakagi', name: "Battle! (Team Galactic Boss)", file: "79. Battle! (Team Galactic Boss).mp3", loopstart: 13714, loopend: 128914 },
-	{ id: 'seqplbagira', name: "Battle! (Giratina)", file: "89. Battle! (Giratina).mp3", loopstart: 10435, loopend: 114152 },
-	{ id: 'seqbadpoke1', name: "Battle! (Azelf - Mesprit - Uxie)", file: "134. Battle! (Azelf - Mesprit - Uxie).mp3", loopstart: 21936, loopend: 109678 },
-	{ id: 'seqbasecret2', name: "Battle! (Superboss)", file: "161. Battle! (Superboss).mp3", loopstart: 17309, loopend: 55491 },
-	{ id: 'seqbatenno', name: "Battle! (Elite Four)", file: "165. Battle! (Elite Four).mp3", loopstart: 13333, loopend: 92000 },
-	{ id: 'seqbachanp', name: "Battle! (Champion)", file: "168. Battle! (Champion).mp3", loopstart: 8043, loopend: 85048 },
-	{ id: 'seqplbabrain', name: "Battle! (Frontier Brain)", file: "183. Battle! (Frontier Brain).mp3", loopstart: 3947, loopend: 92368 },
-	{ id: 'seqbasecret1', name: "Battle! (Lady Emi)", file: "187. Battle! (Lady Emi).mp3", loopstart: 16000, loopend: 80000 },
-	{ id: 'seqplbaregi', name: "Battle! (Regirock - Regice - Registeel)", file: "200. Battle! (Regirock - Regice - Registeel).mp3", loopstart: 29818, loopend: 58909 },
+	{
+		id: 'seqbatrain', name: "Battle! (Trainer Battle)",
+		file: "26. Battle! (Trainer Battle).mp3", loopstart: 13043, loopend: 96522,
+	},
+	{
+		id: 'seqbarival', name: "Battle! (Rival)",
+		file: "40. Battle! (Rival).mp3", loopstart: 13115, loopend: 65574,
+	},
+	{
+		id: 'seqbagym', name: "Battle! (Gym Leader)",
+		file: "46. Battle! (Gym Leader).mp3", loopstart: 13333, loopend: 92000,
+	},
+	{
+		id: 'seqbaginga', name: "Battle! (Team Galactic)",
+		file: "55. Battle! (Team Galactic).mp3", loopstart: 13043, loopend: 75652,
+	},
+	{
+		id: 'seqbaginga3', name: "Battle! (Team Galactic Commander)",
+		file: "60. Battle! (Team Galactic Commander).mp3", loopstart: 12000, loopend: 69600,
+	},
+	{
+		id: 'seqbaakagi', name: "Battle! (Team Galactic Boss)",
+		file: "79. Battle! (Team Galactic Boss).mp3", loopstart: 13714, loopend: 128914,
+	},
+	{
+		id: 'seqplbagira', name: "Battle! (Giratina)",
+		file: "89. Battle! (Giratina).mp3", loopstart: 10435, loopend: 114152,
+	},
+	{
+		id: 'seqbadpoke1', name: "Battle! (Azelf - Mesprit - Uxie)",
+		file: "134. Battle! (Azelf - Mesprit - Uxie).mp3", loopstart: 21936, loopend: 109678,
+	},
+	{
+		id: 'seqbasecret2', name: "Battle! (Superboss)",
+		file: "161. Battle! (Superboss).mp3", loopstart: 17309, loopend: 55491,
+	},
+	{
+		id: 'seqbatenno', name: "Battle! (Elite Four)",
+		file: "165. Battle! (Elite Four).mp3", loopstart: 13333, loopend: 92000,
+	},
+	{
+		id: 'seqbachanp', name: "Battle! (Champion)",
+		file: "168. Battle! (Champion).mp3", loopstart: 8043, loopend: 85048,
+	},
+	{
+		id: 'seqplbabrain', name: "Battle! (Frontier Brain)",
+		file: "183. Battle! (Frontier Brain).mp3", loopstart: 3947, loopend: 92368,
+	},
+	{
+		id: 'seqbasecret1', name: "Battle! (Lady Emi)",
+		file: "187. Battle! (Lady Emi).mp3", loopstart: 16000, loopend: 80000,
+	},
+	{
+		id: 'seqplbaregi', name: "Battle! (Regirock - Regice - Registeel)",
+		file: "200. Battle! (Regirock - Regice - Registeel).mp3", loopstart: 29818, loopend: 58909,
+	},
 ];
 
 export const PK_THEMES_URL = '/kaizo-audio/kaizo-audio-mp3/';

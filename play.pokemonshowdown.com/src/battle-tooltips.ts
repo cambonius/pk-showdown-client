@@ -3030,7 +3030,9 @@ export class BattleStatGuesser {
 
 	constructor(formatid: ID) {
 		this.formatid = formatid;
-		this.dex = formatid ? Dex.mod(formatid.includes('platinumkaizo') ? 'gen4kaizo' as ID : formatid.slice(0, 4) as ID) : Dex;
+		this.dex = formatid ? Dex.mod(
+			(formatid.includes('platinumkaizo') ? 'gen4kaizo' : formatid.slice(0, 4)) as ID
+		) : Dex;
 		this.ignoreEVLimits = (
 			this.dex.gen < 3 ||
 			((this.formatid.endsWith('hackmons') || this.formatid.endsWith('bh')) && this.dex.gen !== 6) ||

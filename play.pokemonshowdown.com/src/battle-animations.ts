@@ -1622,7 +1622,8 @@ export class BattleScene implements BattleSceneStub {
 	rollBgm() {
 		const mode = Dex.prefs('battlethemes') || 'both';
 		const excluded: string[] = Dex.prefs('pkthemesexcluded') || [];
-		const pkThemes = mode === 'showdown' ? [] : PKBattleThemes.filter(theme => !excluded.includes(theme.id)).map(theme => theme.id);
+		const pkThemes = mode === 'showdown' ? [] : PKBattleThemes.map(theme => theme.id)
+			.filter(id => !excluded.includes(id));
 		const showdownThemes = mode === 'pk' && pkThemes.length ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 		const pool: (number | string)[] = [...showdownThemes, ...pkThemes];
 		const seed = this.numericId ? Math.imul(this.numericId, 2654435761) >>> 0 : Math.floor(Math.random() * 0x100000000);
@@ -1634,7 +1635,9 @@ export class BattleScene implements BattleSceneStub {
 
 		const pkTheme = typeof bgmNum === 'string' ? PKBattleThemes.find(theme => theme.id === bgmNum) : undefined;
 		if (pkTheme) {
-			this.bgm = BattleSound.loadBgm(PK_THEMES_URL + encodeURIComponent(pkTheme.file), pkTheme.loopstart, pkTheme.loopend, this.bgm);
+			this.bgm = BattleSound.loadBgm(
+				PK_THEMES_URL + encodeURIComponent(pkTheme.file), pkTheme.loopstart, pkTheme.loopend, this.bgm
+			);
 			this.updateBgm();
 			return;
 		}

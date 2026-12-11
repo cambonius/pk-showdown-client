@@ -1042,7 +1042,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		}
 	}
 	const KaizoDex = Dex.mod(serverModFor('gen4kaizo'));
-	const KaizoTMBans = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`).AGOnlyTMMoves.map(toID);
+	const { AGOnlyTMMoves } = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
+	const KaizoTMBans = AGOnlyTMMoves.map(toID);
 	for (const id in KaizoDex.data.Learnsets) {
 		const species = KaizoDex.species.get(id);
 		if (!species.exists || species.gen > 4) continue;
@@ -1079,7 +1080,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		BattleTeambuilderTable['gen4kaizo'].requiredNatures[id] = OURestrictedSets[name].natures[0];
 		BattleTeambuilderTable['gen4kaizo'].requiredGenders[id] = OURestrictedSets[name].gender || '';
 		const bannedAbilities = [...AGOnlyAbilities, ...(AGOnlySpeciesAbilities[name] || [])];
-		const legalAbility = Object.values(KaizoDex.species.get(id).abilities).find(ability => !bannedAbilities.includes(ability));
+		const abilities = Object.values(KaizoDex.species.get(id).abilities);
+		const legalAbility = abilities.find(ability => !bannedAbilities.includes(ability));
 		BattleTeambuilderTable['gen4kaizo'].defaultAbilities[id] = legalAbility || '';
 	}
 	const LGLearnsets = Dex.mod('gen7letsgo').data.Learnsets;
