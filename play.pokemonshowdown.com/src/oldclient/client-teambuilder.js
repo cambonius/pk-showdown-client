@@ -2109,7 +2109,9 @@
 		fillRequiredDetails: function (set) {
 			var nickname = this.requiredNickname(set);
 			var nature = this.requiredNature(set);
-			if (!nickname && !nature) return;
+			var gender = this.kaizoRequirement(set, 'requiredGenders');
+			var ability = this.kaizoRequirement(set, 'defaultAbilities');
+			if (!nickname && !nature && !gender && !ability) return;
 			var species = this.curTeam.dex.species.get(set.species);
 			var changed = false;
 			if (nickname && (!set.name || set.name === species.name || set.name === species.baseSpecies)) {
@@ -2118,6 +2120,14 @@
 			}
 			if (nature && !set.nature) {
 				set.nature = nature;
+				changed = true;
+			}
+			if (gender && !set.gender) {
+				set.gender = gender;
+				changed = true;
+			}
+			if (ability && !set.ability) {
+				set.ability = ability;
 				changed = true;
 			}
 			if (changed) this.save();
@@ -3170,6 +3180,11 @@
 				set.gender = gender;
 			} else {
 				delete set.gender;
+				var requiredGender = this.kaizoRequirement(set, 'requiredGenders');
+				if (requiredGender) {
+					set.gender = requiredGender;
+					this.$chart.find('input[name=gender][value=' + requiredGender + ']').prop('checked', true);
+				}
 			}
 
 			// pokeball
@@ -3759,7 +3774,7 @@
 			} else {
 				set.item = '';
 			}
-			set.ability = species.abilities['0'];
+			set.ability = this.kaizoRequirement(set, 'defaultAbilities') || species.abilities['0'];
 
 			set.moves = [];
 			set.evs = {};

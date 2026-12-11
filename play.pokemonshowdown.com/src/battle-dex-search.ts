@@ -843,7 +843,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		}
 
 		if (!this.baseResults) {
-			this.baseResults = this.getBaseResults();
+			this.baseResults = this.removeFormatBans(this.getBaseResults());
 		}
 
 		if (!this.baseIllegalResults) {
@@ -909,6 +909,20 @@ abstract class BattleTypedSearch<T extends SearchType> {
 			results = [...results, ['header', TL`Illegal results`], ...illegalResults];
 		}
 		return results;
+	}
+	protected removeFormatBans(results: SearchRow[]): SearchRow[] {
+		if (this.formatType !== 'kaizo' || this.format.includes('platinumkaizoag')) return results;
+		const bans = BattleTeambuilderTable['gen4kaizo']?.bans;
+		if (!bans) return results;
+		const speciesAbilityBans: string[] = this.species ?
+			bans.speciesAbilities[toID(this.dex.species.get(this.species).baseSpecies)] || [] : [];
+		const isBanned = ([rowType, id]: SearchRow) => (
+			(rowType === 'item' && bans.items.includes(id)) ||
+			(rowType === 'ability' && (bans.abilities.includes(id) || speciesAbilityBans.includes(id))) ||
+			(rowType === 'move' && bans.moves.includes(id))
+		);
+		const kept = results.filter(row => !isBanned(row));
+		return kept.filter((row, i) => row[0] !== 'header' || (i + 1 < kept.length && kept[i + 1][0] !== 'header'));
 	}
 	protected getLearnsetTable() {
 		// Doubles tables share learnsets with their singles counterparts

@@ -685,7 +685,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				continue;
 			}
 			if (isKaizo && !Dex.data.Items[id]) {
-				badItems.push(id);
+				const hasBattleEffect = Object.keys(genDex.data.Items[id]).some(key => /^on[A-Z]/.test(key));
+				(hasBattleEffect ? goodItems : badItems).push(id);
 				continue;
 			}
 			if (item.isNonstandard && !isMetBattle) {
@@ -1053,13 +1054,31 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen4kaizo'].learnsets[id][moveid] = '4';
 		}
 	}
-	const { OURestrictedSets } = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
+	const {
+		OURestrictedSets, AGOnlyAbilities, AGOnlySpeciesAbilities, AGOnlyItems, AGOnlyMoves,
+	} = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
+	BattleTeambuilderTable['gen4kaizo'].bans = {
+		items: AGOnlyItems.map(toID),
+		abilities: AGOnlyAbilities.map(toID),
+		moves: AGOnlyMoves.map(toID),
+		speciesAbilities: {},
+	};
+	for (const name in AGOnlySpeciesAbilities) {
+		BattleTeambuilderTable['gen4kaizo'].bans.speciesAbilities[toID(name)] = AGOnlySpeciesAbilities[name].map(toID);
+	}
 	BattleTeambuilderTable['gen4kaizo'].fixedIVSpecies = Object.keys(OURestrictedSets).map(toID);
 	BattleTeambuilderTable['gen4kaizo'].requiredNicknames = {};
 	BattleTeambuilderTable['gen4kaizo'].requiredNatures = {};
+	BattleTeambuilderTable['gen4kaizo'].requiredGenders = {};
+	BattleTeambuilderTable['gen4kaizo'].defaultAbilities = {};
 	for (const name in OURestrictedSets) {
-		BattleTeambuilderTable['gen4kaizo'].requiredNicknames[toID(name)] = OURestrictedSets[name].nickname;
-		BattleTeambuilderTable['gen4kaizo'].requiredNatures[toID(name)] = OURestrictedSets[name].natures[0];
+		const id = toID(name);
+		BattleTeambuilderTable['gen4kaizo'].requiredNicknames[id] = OURestrictedSets[name].nickname;
+		BattleTeambuilderTable['gen4kaizo'].requiredNatures[id] = OURestrictedSets[name].natures[0];
+		BattleTeambuilderTable['gen4kaizo'].requiredGenders[id] = OURestrictedSets[name].gender || '';
+		const bannedAbilities = [...AGOnlyAbilities, ...(AGOnlySpeciesAbilities[name] || [])];
+		const legalAbility = Object.values(KaizoDex.species.get(id).abilities).find(ability => !bannedAbilities.includes(ability));
+		BattleTeambuilderTable['gen4kaizo'].defaultAbilities[id] = legalAbility || '';
 	}
 	const LGLearnsets = Dex.mod('gen7letsgo').data.Learnsets;
 	for (const id in LGLearnsets) {
