@@ -58,6 +58,10 @@ function requireNoCache(pathSpec) {
 	index = index.concat(Object.keys(Dex.data.Pokedex).map(x => x + ' pokemon'));
 	index = index.concat(Object.keys(Dex.data.Moves).map(x => x + ' move'));
 	index = index.concat(Object.keys(Dex.data.Items).map(x => x + ' item'));
+	const kaizoData = Dex.mod(serverModFor('gen4kaizo')).data;
+	const kaizoMoves = Object.keys(kaizoData.Moves).filter(id => !Dex.data.Moves[id]);
+	const kaizoItems = Object.keys(kaizoData.Items).filter(id => !Dex.data.Items[id]);
+	index = index.concat(kaizoMoves.map(x => x + ' move'), kaizoItems.map(x => x + ' item'));
 	index = index.concat(Object.keys(Dex.data.Abilities).map(x => x + ' ability'));
 	index = index.concat(Object.keys(Dex.data.TypeChart).map(x => toID(x) + ' type'));
 	index = index.concat(['physical', 'special', 'status'].map(x => toID(x) + ' category'));
@@ -140,6 +144,8 @@ function requireNoCache(pathSpec) {
 		const name = Dex.data.Moves[id].name;
 		generateAlias(id, name, 'move');
 	}
+	for (const id of kaizoMoves) generateAlias(id, kaizoData.Moves[id].name, 'move');
+	for (const id of kaizoItems) generateAlias(id, kaizoData.Items[id].name, 'item');
 	for (const id in Dex.data.Items) {
 		const name = Dex.data.Items[id].name;
 		generateAlias(id, name, 'item');
@@ -686,7 +692,9 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			}
 			if (isKaizo && !Dex.data.Items[id]) {
 				const hasBattleEffect = Object.keys(genDex.data.Items[id]).some(key => /^on[A-Z]/.test(key));
-				(hasBattleEffect ? goodItems : badItems).push(id);
+				if (id === 'ragecandybar') greatItems.push(id);
+				else if (id === 'bicycle') poorItems.push(id);
+				else (hasBattleEffect ? goodItems : badItems).push(id);
 				continue;
 			}
 			if (item.isNonstandard && !isMetBattle) {

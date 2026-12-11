@@ -458,6 +458,11 @@ export interface TeambuilderSpriteData {
 	pixelated?: boolean;
 }
 
+const KaizoItemIcons: { [id: string]: string | undefined } = {
+	bicycle: 'Bag_Bicycle_Sprite.png',
+	ragecandybar: 'Bag_Rage_Candy_Bar.png',
+};
+
 export const Dex = new class implements ModdedDex {
 	readonly Ability = Ability;
 	readonly Item = Item;
@@ -1249,6 +1254,9 @@ export const Dex = new class implements ModdedDex {
 		let num = 0;
 		if (typeof item === 'string' && window.BattleItems) item = window.BattleItems[toID(item)];
 		if (item?.spritenum) num = item.spritenum;
+
+		const kaizoIcon = KaizoItemIcons[toID(item?.name)];
+		if (kaizoIcon) return `background:transparent url(/kaizo-items/${kaizoIcon}) no-repeat scroll 0px 0px`;
 
 		let top = Math.floor(num / 16) * 24;
 		let left = (num % 16) * 24;
