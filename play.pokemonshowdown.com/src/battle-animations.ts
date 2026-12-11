@@ -15,7 +15,7 @@ import type { Battle, HPColor, Pokemon, Side, WeatherState } from './battle';
 import type { BattleSceneStub } from './battle-scene-stub';
 import { BattleMoveAnims } from './battle-animations-moves';
 import { BattleLog, eHTML } from './battle-log';
-import { type BattleBGM, BattleSound } from './battle-sound';
+import { type BattleBGM, BattleSound, PKBattleThemes, PK_THEMES_URL } from './battle-sound';
 import { Dex, TL, toID, type ID, type SpriteData } from './battle-dex';
 import { BattleNatures } from './battle-dex-data';
 import { BattleTooltips } from './battle-tooltips';
@@ -80,7 +80,7 @@ export class BattleScene implements BattleSceneStub {
 	preloadNeeded = 0;
 	bgm: BattleBGM | null = null;
 	backdropImage = '';
-	bgmNum = 0;
+	bgmNum: number | string = 0;
 	preloadCache: { [url: string]: HTMLImageElement } = {};
 
 	messagebarOpen = false;
@@ -1620,11 +1620,24 @@ export class BattleScene implements BattleSceneStub {
 		this.preloadImage(Dex.resourcePrefix + 'sprites/ani-back/substitute.gif');
 	}
 	rollBgm() {
-		this.setBgm(1 + this.numericId % 15);
+		const mode = Dex.prefs('battlethemes') || 'both';
+		const excluded: string[] = Dex.prefs('pkthemesexcluded') || [];
+		const pkThemes = mode === 'showdown' ? [] : PKBattleThemes.filter(theme => !excluded.includes(theme.id)).map(theme => theme.id);
+		const showdownThemes = mode === 'pk' && pkThemes.length ? [] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+		const pool: (number | string)[] = [...showdownThemes, ...pkThemes];
+		const seed = this.numericId ? Math.imul(this.numericId, 2654435761) >>> 0 : Math.floor(Math.random() * 0x100000000);
+		this.setBgm(pool[seed % pool.length]);
 	}
-	setBgm(bgmNum: number) {
+	setBgm(bgmNum: number | string) {
 		if (this.bgmNum === bgmNum) return;
 		this.bgmNum = bgmNum;
+
+		const pkTheme = typeof bgmNum === 'string' ? PKBattleThemes.find(theme => theme.id === bgmNum) : undefined;
+		if (pkTheme) {
+			this.bgm = BattleSound.loadBgm(PK_THEMES_URL + encodeURIComponent(pkTheme.file), pkTheme.loopstart, pkTheme.loopend, this.bgm);
+			this.updateBgm();
+			return;
+		}
 
 		switch (bgmNum) {
 		case -1:

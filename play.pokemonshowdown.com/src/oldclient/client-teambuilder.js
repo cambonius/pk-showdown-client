@@ -1310,6 +1310,7 @@
 				return buf;
 			}
 			buf += '<div class="setmenu"><button name="copySet"><i class="fa fa-files-o"></i>Copy</button> <button name="importSet"><i class="fa fa-upload"></i>Import/Export</button> <button name="moveSet"><i class="fa fa-arrows"></i>Move</button> <button name="deleteSet"><i class="fa fa-trash"></i>Delete</button></div>';
+			this.fillRequiredDetails(set);
 			buf += '<div class="setchart-nickname">';
 			buf += '<label>Nickname</label><input type="text" name="nickname" class="textbox" value="' + BattleLog.escapeHTML(set.name || '') + '" placeholder="' + BattleLog.escapeHTML(species.baseSpecies) + '" />';
 			buf += '</div>';
@@ -1645,6 +1646,7 @@
 			var i = +$(e.currentTarget).closest('li').attr('value');
 			var set = this.curSetList[i];
 			var name = $.trim(e.currentTarget.value).replace(/\|/g, '');
+			if (!name) name = this.requiredNickname(set);
 			e.currentTarget.value = set.name = name;
 			this.save();
 		},
@@ -1979,6 +1981,7 @@
 		 *********************************************************/
 
 		updateSetView: function () {
+			for (var k = 0; k < this.curSetList.length; k++) this.fillRequiredDetails(this.curSetList[k]);
 			// pokemon
 			var buf = '<div class="pad">';
 			buf += '<button name="back" class="button"><i class="fa fa-chevron-left"></i> Team</button></div>';
@@ -2019,6 +2022,7 @@
 			});
 		},
 		updateSetTop: function () {
+			this.fillRequiredDetails(this.curSet);
 			this.$('.teambar').html(this.renderTeambar());
 			this.$('.teamchart').first().html(this.renderSet(this.curSet, this.curSetLoc));
 		},
@@ -2074,9 +2078,81 @@
 
 			this.updateStatGraph();
 		},
+		evsBanned: function () {
+			var format = this.curTeam.format || '';
+			return format.includes('platinumkaizo') && !format.includes('platinumkaizoag');
+		},
+		ivBoxValue: function (set, stat) {
+			var iv = set.ivs && set.ivs[stat] !== undefined ? set.ivs[stat] : 31;
+			return '' + iv + (this.plus === stat ? '+' : '') + (this.minus === stat ? '-' : '');
+		},
+		ivsFixed: function (set) {
+			if (!set || !this.evsBanned()) return false;
+			var table = window.BattleTeambuilderTable && BattleTeambuilderTable['gen4kaizo'];
+			if (!table || !table.fixedIVSpecies) return false;
+			var species = this.curTeam.dex.species.get(set.species);
+			return table.fixedIVSpecies.includes(toID(species.baseSpecies));
+		},
+		kaizoRequirement: function (set, tableKey) {
+			if (!set || !set.species || !this.evsBanned()) return '';
+			var table = window.BattleTeambuilderTable && BattleTeambuilderTable['gen4kaizo'];
+			if (!table || !table[tableKey]) return '';
+			var species = this.curTeam.dex.species.get(set.species);
+			return table[tableKey][toID(species.baseSpecies)] || '';
+		},
+		requiredNickname: function (set) {
+			return this.kaizoRequirement(set, 'requiredNicknames');
+		},
+		requiredNature: function (set) {
+			return this.kaizoRequirement(set, 'requiredNatures');
+		},
+		fillRequiredDetails: function (set) {
+			var nickname = this.requiredNickname(set);
+			var nature = this.requiredNature(set);
+			if (!nickname && !nature) return;
+			var species = this.curTeam.dex.species.get(set.species);
+			var changed = false;
+			if (nickname && (!set.name || set.name === species.name || set.name === species.baseSpecies)) {
+				set.name = nickname;
+				changed = true;
+			}
+			if (nature && !set.nature) {
+				set.nature = nature;
+				changed = true;
+			}
+			if (changed) this.save();
+		},
+		setFixedIVs: function (set) {
+			if (!this.ivsFixed(set)) return;
+			if (!set.ivs) set.ivs = {};
+			var changed = false;
+			for (var stat in BattleStatNames) {
+				if (set.ivs[stat] !== 31) {
+					set.ivs[stat] = 31;
+					changed = true;
+				}
+			}
+			if (changed) {
+				this.updateIVs();
+				this.save();
+			}
+		},
+		clearBannedEVs: function (set) {
+			if (!this.evsBanned() || !set.evs) return;
+			for (var stat in set.evs) {
+				if (set.evs[stat]) {
+					set.evs = {};
+					this.save();
+					return;
+				}
+			}
+		},
 		updateStatGraph: function () {
 			var set = this.curSet;
 			if (!set) return;
+			this.clearBannedEVs(set);
+			this.setFixedIVs(set);
+			var showEVs = !this.evsBanned();
 
 			var stats = { hp: '', atk: '', def: '', spa: '', spd: '', spe: '' };
 
@@ -2089,7 +2165,7 @@
 			var isLC = baseFormat.startsWith('lc') || baseFormat.endsWith('lc');
 
 			// stat cell
-			var buf = '<span class="statrow statrow-head"><label></label> <span class="statgraph"></span> <em>' + (usesStatPoints ? 'Points' : supportsEVs ? 'EV' : 'AV') + '</em></span>';
+			var buf = '<span class="statrow statrow-head"><label></label> <span class="statgraph"></span> <em>' + (!showEVs ? '' : usesStatPoints ? 'Points' : supportsEVs ? 'EV' : 'AV') + '</em></span>';
 			var defaultEV = (this.curTeam.gen > 2 ? 0 : 252);
 			for (var stat in stats) {
 				if (stat === 'spd' && this.curTeam.gen === 1) continue;
@@ -2145,7 +2221,7 @@
 				totalev += (set.evs[stat] || 0);
 			}
 
-			if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs)) buf += '<div><em>Remaining:</em></div>';
+			if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs) && showEVs) buf += '<div><em>Remaining:</em></div>';
 			this.$chart.find('.graphcol').html(buf);
 
 			if (this.curTeam.gen <= 2) return;
@@ -2326,8 +2402,13 @@
 			var species = this.curTeam.dex.species.get(this.curSet.species);
 
 			var baseStats = species.baseStats;
+			var showEVs = !this.evsBanned();
+			var fixedIVs = this.ivsFixed(set);
+			if (set) this.clearBannedEVs(set);
+			if (set) this.setFixedIVs(set);
+			if (set) this.fillRequiredDetails(set);
 
-			buf += '<div class="resultheader"><h3>EVs</h3></div>';
+			buf += '<div class="resultheader"><h3>' + (showEVs ? 'EVs' : 'Stats') + '</h3></div>';
 			buf += '<div class="statform">';
 			var guess = new BattleStatGuesser(this.curTeam.format).guess(set);
 			var role = guess.role;
@@ -2335,21 +2416,23 @@
 			var guessedEVs = guess.evs;
 			var guessedPlus = guess.plusStat;
 			var guessedMinus = guess.minusStat;
-			buf += '<p class="suggested"><small>Guessed spread:';
-			if (role === '?') {
-				buf += ' (Please choose 4 moves to get a guessed spread) (<a target="_blank" href="' + this.smogdexLink(species) + '">Smogon&nbsp;analysis</a>)</small></p>';
-			} else {
-				buf += ' </small><button name="setStatFormGuesses" class="button">' + role + ': ';
-				for (var i in BattleStatNames) {
-					if (guessedEVs[i]) {
-						var statName = this.curTeam.gen === 1 && i === 'spa' ? 'Spc' : BattleStatNames[i];
-						buf += '' + guessedEVs[i] + ' ' + statName + ' / ';
+			if (showEVs) {
+				buf += '<p class="suggested"><small>Guessed spread:';
+				if (role === '?') {
+					buf += ' (Please choose 4 moves to get a guessed spread) (<a target="_blank" href="' + this.smogdexLink(species) + '">Smogon&nbsp;analysis</a>)</small></p>';
+				} else {
+					buf += ' </small><button name="setStatFormGuesses" class="button">' + role + ': ';
+					for (var i in BattleStatNames) {
+						if (guessedEVs[i]) {
+							var statName = this.curTeam.gen === 1 && i === 'spa' ? 'Spc' : BattleStatNames[i];
+							buf += '' + guessedEVs[i] + ' ' + statName + ' / ';
+						}
 					}
+					if (guessedPlus && guessedMinus) buf += ' (+' + BattleStatNames[guessedPlus] + ', -' + BattleStatNames[guessedMinus] + ')';
+					else buf = buf.slice(0, -3);
+					buf += '</button><small> (<a target="_blank" href="' + this.smogdexLink(species) + '">Smogon&nbsp;analysis</a>)</small></p>';
+					// buf += ' <small>(' + role + ' | bulk: phys ' + Math.round(guess.moveCount.physicalBulk/1000) + ' + spec ' + Math.round(guess.moveCount.specialBulk/1000) + ' = ' + Math.round(guess.moveCount.bulk/1000) + ')</small>';
 				}
-				if (guessedPlus && guessedMinus) buf += ' (+' + BattleStatNames[guessedPlus] + ', -' + BattleStatNames[guessedMinus] + ')';
-				else buf = buf.slice(0, -3);
-				buf += '</button><small> (<a target="_blank" href="' + this.smogdexLink(species) + '">Smogon&nbsp;analysis</a>)</small></p>';
-				// buf += ' <small>(' + role + ' | bulk: phys ' + Math.round(guess.moveCount.physicalBulk/1000) + ' + spec ' + Math.round(guess.moveCount.specialBulk/1000) + ' = ' + Math.round(guess.moveCount.bulk/1000) + ')</small>';
 			}
 
 			if (setGuessed) {
@@ -2415,51 +2498,51 @@
 				if (color > 360) color = 360;
 				buf += '<div><em><span style="width:' + Math.floor(width) + 'px;background:hsl(' + color + ',85%,45%);border-color:hsl(' + color + ',85%,35%)"></span></em></div>';
 			}
-			if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs)) buf += '<div><em>Remaining:</em></div>';
+			if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs) && showEVs) buf += '<div><em>Remaining:</em></div>';
 			buf += '</div>';
 
-			buf += '<div class="col evcol"><div><strong>' + (supportsEVs ? 'EVs' : usesStatPoints ? 'Points' : 'AVs') + '</strong></div>';
-			var totalev = 0;
-			this.plus = '';
-			this.minus = '';
-			for (var i in stats) {
-				var val;
-				val = '' + ((set.evs[i] === undefined ? defaultEV : set.evs[i]) || '');
-				if (nature.plus === i) {
-					val += '+';
-					this.plus = i;
+			this.plus = nature.plus || '';
+			this.minus = nature.minus || '';
+			if (showEVs) {
+				buf += '<div class="col evcol"><div><strong>' + (supportsEVs ? 'EVs' : usesStatPoints ? 'Points' : 'AVs') + '</strong></div>';
+				var totalev = 0;
+				for (var i in stats) {
+					var val;
+					val = '' + ((set.evs[i] === undefined ? defaultEV : set.evs[i]) || '');
+					if (nature.plus === i) val += '+';
+					if (nature.minus === i) val += '-';
+					buf += '<div><input type="text" name="stat-' + i + '" value="' + val + '" class="textbox inputform numform" /></div>';
+					totalev += (set.evs[i] || 0);
 				}
-				if (nature.minus === i) {
-					val += '-';
-					this.minus = i;
+				if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs)) {
+					var maxTotalEVs = usesStatPoints ? 66 : 510;
+					if (totalev <= maxTotalEVs) {
+						var formula = usesStatPoints ? maxTotalEVs - totalev : (totalev > (maxTotalEVs - 2) ? 0 : (maxTotalEVs - 2) - totalev);
+						buf += '<div class="totalev"><em>' + formula + '</em></div>';
+					} else {
+						buf += '<div class="totalev"><b>' + (maxTotalEVs - totalev) + '</b></div>';
+					}
 				}
-				buf += '<div><input type="text" name="stat-' + i + '" value="' + val + '" class="textbox inputform numform" /></div>';
-				totalev += (set.evs[i] || 0);
-			}
-			if (this.curTeam.gen > 2 && (usesStatPoints || supportsEVs)) {
-				var maxTotalEVs = usesStatPoints ? 66 : 510;
-				if (totalev <= maxTotalEVs) {
-					var formula = usesStatPoints ? maxTotalEVs - totalev : (totalev > (maxTotalEVs - 2) ? 0 : (maxTotalEVs - 2) - totalev);
-					buf += '<div class="totalev"><em>' + formula + '</em></div>';
-				} else {
-					buf += '<div class="totalev"><b>' + (maxTotalEVs - totalev) + '</b></div>';
-				}
-			}
-			buf += '</div>';
+				buf += '</div>';
 
-			buf += '<div class="col evslidercol"><div></div>';
-			for (var i in stats) {
-				if (i === 'spd' && this.curTeam.gen === 1) continue;
-				buf += '<div><input type="range" name="evslider-' + i + '" value="' + BattleLog.escapeHTML(set.evs[i] === undefined ? '' + defaultEV : '' + set.evs[i]) + '" min="0" max="' + maxEV + '" step="' + stepEV + '" class="evslider" tabindex="-1" aria-hidden="true" /></div>';
+				buf += '<div class="col evslidercol"><div></div>';
+				for (var i in stats) {
+					if (i === 'spd' && this.curTeam.gen === 1) continue;
+					buf += '<div><input type="range" name="evslider-' + i + '" value="' + BattleLog.escapeHTML(set.evs[i] === undefined ? '' + defaultEV : '' + set.evs[i]) + '" min="0" max="' + maxEV + '" step="' + stepEV + '" class="evslider" tabindex="-1" aria-hidden="true" /></div>';
+				}
+				buf += '</div>';
 			}
-			buf += '</div>';
 
-			if (!usesStatPoints) {
+			if (!usesStatPoints && !fixedIVs) {
 				if (this.curTeam.gen > 2) {
 					buf += '<div class="col ivcol"><div><strong>IVs</strong></div>';
 					if (!set.ivs) set.ivs = {};
 					for (var i in stats) {
 						if (set.ivs[i] === undefined || isNaN(set.ivs[i])) set.ivs[i] = 31;
+						if (!showEVs) {
+							buf += '<div><input type="text" name="iv-' + i + '" value="' + BattleLog.escapeHTML(this.ivBoxValue(set, i)) + '" class="textbox inputform numform" /></div>';
+							continue;
+						}
 						var val = '' + (set.ivs[i]);
 						buf += '<div><input type="number" name="iv-' + i + '" value="' + BattleLog.escapeHTML(val) + '" class="textbox inputform numform" min="' + (usesStatPoints ? 31 : 0) + '" max="31" step="1"' + (usesStatPoints ? ' disabled' : '') + ' /></div>';
 					}
@@ -2605,7 +2688,7 @@
 				}
 				buf += '</select></p>';
 
-				buf += '<p><small><em>Protip:</em> You can also set natures by typing <kbd>+</kbd> and <kbd>-</kbd> next to a stat.</small></p>';
+				if (!fixedIVs) buf += '<p><small><em>Protip:</em> You can also set natures by typing <kbd>+</kbd> and <kbd>-</kbd> next to a stat.</small></p>';
 
 				buf += '<p id="statoptimizer"></p>';
 			}
@@ -2618,6 +2701,10 @@
 			this.updateStatForm(true);
 		},
 		checkStatOptimizations: function () {
+			if (this.evsBanned()) {
+				this.$chart.find('#statoptimizer').hide();
+				return;
+			}
 			var optimized = BattleStatOptimizer(this.curSet, this.curTeam.format);
 
 			if (optimized) {
@@ -2732,6 +2819,29 @@
 			} else {
 				// IV
 				var stat = inputName.substr(3);
+				var natureChanged = false;
+				if (this.evsBanned()) {
+					var ivText = e.currentTarget.value;
+					var lastIVChar = ivText.charAt(ivText.length - 1);
+					var firstIVChar = ivText.charAt(0);
+					var oldPlus = this.plus;
+					var oldMinus = this.minus;
+					if ((lastIVChar === '+' || firstIVChar === '+') && stat !== 'hp') {
+						this.plus = stat;
+					} else if ((lastIVChar === '-' || lastIVChar === "−" || firstIVChar === '-' || firstIVChar === "−") && stat !== 'hp') {
+						this.minus = stat;
+					} else if (this.plus === stat) {
+						this.plus = '';
+					} else if (this.minus === stat) {
+						this.minus = '';
+					}
+					if (this.plus !== oldPlus || this.minus !== oldMinus) {
+						natureChanged = true;
+						if (oldPlus && oldPlus !== this.plus) this.$chart.find('input[name=iv-' + oldPlus + ']').val(this.ivBoxValue(set, oldPlus));
+						if (oldMinus && oldMinus !== this.minus) this.$chart.find('input[name=iv-' + oldMinus + ']').val(this.ivBoxValue(set, oldMinus));
+						this.updateNature();
+					}
+				}
 
 				if (this.curTeam.gen <= 2) {
 					val *= 2;
@@ -2742,7 +2852,7 @@
 				if (val < 0) val = 0;
 
 				if (!set.ivs) set.ivs = {};
-				if (set.ivs[stat] !== val) {
+				if (set.ivs[stat] !== val || natureChanged) {
 					set.ivs[stat] = val;
 					this.updateIVs();
 					this.updateStatGraph();
@@ -2874,6 +2984,11 @@
 				this.$chart.find('input[name=stat-' + i + ']').val(val);
 				if (!e) this.setSlider(i, set.evs[i]);
 			}
+			if (this.evsBanned()) {
+				for (var j in BattleStatNames) {
+					this.$chart.find('input[name=iv-' + j + ']').val(this.ivBoxValue(set, j));
+				}
+			}
 
 			this.save();
 			this.updateStatGraph();
@@ -2888,8 +3003,8 @@
 
 			var stats = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 			for (var i = 0; i < 6; i++) {
-				this.$chart.find('input[name=iv-' + stats[i] + ']').val(spread[i]);
 				set.ivs[stats[i]] = parseInt(spread[i], 10);
+				this.$chart.find('input[name=iv-' + stats[i] + ']').val(this.evsBanned() ? this.ivBoxValue(set, stats[i]) : spread[i]);
 			}
 			$(e.currentTarget).val('');
 

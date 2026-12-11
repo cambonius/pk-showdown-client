@@ -1053,6 +1053,14 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen4kaizo'].learnsets[id][moveid] = '4';
 		}
 	}
+	const { OURestrictedSets } = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
+	BattleTeambuilderTable['gen4kaizo'].fixedIVSpecies = Object.keys(OURestrictedSets).map(toID);
+	BattleTeambuilderTable['gen4kaizo'].requiredNicknames = {};
+	BattleTeambuilderTable['gen4kaizo'].requiredNatures = {};
+	for (const name in OURestrictedSets) {
+		BattleTeambuilderTable['gen4kaizo'].requiredNicknames[toID(name)] = OURestrictedSets[name].nickname;
+		BattleTeambuilderTable['gen4kaizo'].requiredNatures[toID(name)] = OURestrictedSets[name].natures[0];
+	}
 	const LGLearnsets = Dex.mod('gen7letsgo').data.Learnsets;
 	for (const id in LGLearnsets) {
 		const species = Dex.mod('gen7letsgo').species.get(id);

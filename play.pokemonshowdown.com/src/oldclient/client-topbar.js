@@ -388,6 +388,14 @@
 			var muted = !!Dex.prefs('mute');
 			buf += '<p class="effect-volume"><label class="optlabel">Effect volume:</label>' + (muted ? '<em>(muted)</em>' : '<input type="range" min="0" max="100" step="1" name="effectvolume" value="' + this.getEffectVolume() + '" />') + '</p>';
 			buf += '<p class="music-volume"><label class="optlabel">Music volume:</label>' + (muted ? '<em>(muted)</em>' : '<input type="range" min="0" max="100" step="1" name="musicvolume" value="' + this.getMusicVolume() + '" />') + '</p>';
+			var battleThemes = Dex.prefs('battlethemes') || 'both';
+			var themeOptions = [['showdown', 'Default Showdown themes only'], ['both', 'Showdown + PK themes'], ['pk', 'PK themes only']];
+			buf += '<p><label class="optlabel">Battle Themes: <select name="battlethemes" class="button">';
+			for (var i = 0; i < themeOptions.length; i++) {
+				buf += '<option value="' + themeOptions[i][0] + '"' + (battleThemes === themeOptions[i][0] ? ' selected="selected"' : '') + '>' + themeOptions[i][1] + '</option>';
+			}
+			buf += '</select></label></p>';
+			buf += '<p class="pk-themes"' + (battleThemes === 'showdown' ? ' style="display:none"' : '') + '><button name="openPKThemes" class="button">Choose PK themes</button></p>';
 			buf += '<p class="notif-volume"><label class="optlabel">Notification volume:</label>' + (muted ? '<em>(muted)</em>' : '<input type="range" min="0" max="100" step="1" name="notifvolume" value="' + this.getNotifVolume() + '" />') + '</p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="muted"' + (muted ? ' checked' : '') + ' /> Mute sounds</label></p>';
 			this.$el.html(buf).css('min-width', 160);
@@ -396,7 +404,25 @@
 			'change input[name=muted]': 'setMute',
 			'change input[type=range]': 'updateVolume',
 			'keyup input[type=range]': 'updateVolume',
-			'input input[type=range]': 'updateVolume'
+			'input input[type=range]': 'updateVolume',
+			'change select[name=battlethemes]': 'setBattleThemes',
+			'mousedown': 'closePKThemes'
+		},
+		closePKThemes: function (e) {
+			if ($(e.target).closest('button[name=openPKThemes]').length) return;
+			var top = app.popups[app.popups.length - 1];
+			if (top instanceof PKThemesPopup) {
+				app.popups.pop();
+				top.remove();
+			}
+		},
+		setBattleThemes: function (e) {
+			var mode = e.currentTarget.value;
+			Storage.prefs('battlethemes', mode);
+			this.$('.pk-themes').toggle(mode !== 'showdown');
+		},
+		openPKThemes: function () {
+			app.addPopup(PKThemesPopup);
 		},
 		updateVolume: function (e) {
 			var val = Number(e.currentTarget.value);
@@ -451,6 +477,28 @@
 		getNotifVolume: function () {
 			var volume = Dex.prefs('notifvolume');
 			return typeof volume === 'number' ? volume : 50;
+		}
+	});
+
+	var PKThemesPopup = this.PKThemesPopup = Popup.extend({
+		events: {
+			'change input': 'setTheme'
+		},
+		initialize: function () {
+			var excluded = Dex.prefs('pkthemesexcluded') || [];
+			var buf = '<p>PK themes that can play:</p>';
+			for (var i = 0; i < PKBattleThemes.length; i++) {
+				var theme = PKBattleThemes[i];
+				buf += '<p><label class="checkbox"><input type="checkbox" name="' + BattleLog.escapeHTML(theme.id) + '"' + (excluded.indexOf(theme.id) < 0 ? ' checked' : '') + ' /> ' + BattleLog.escapeHTML(theme.name) + '</label></p>';
+			}
+			buf += '<p><button name="close" class="button">Done</button></p>';
+			this.$el.html(buf);
+		},
+		setTheme: function (e) {
+			var id = e.currentTarget.name;
+			var excluded = (Dex.prefs('pkthemesexcluded') || []).filter(function (other) { return other !== id; });
+			if (!e.currentTarget.checked) excluded.push(id);
+			Storage.prefs('pkthemesexcluded', excluded);
 		}
 	});
 
