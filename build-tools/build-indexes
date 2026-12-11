@@ -1042,6 +1042,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		}
 	}
 	const KaizoDex = Dex.mod(serverModFor('gen4kaizo'));
+	const KaizoTMBans = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`).AGOnlyTMMoves.map(toID);
 	for (const id in KaizoDex.data.Learnsets) {
 		const species = KaizoDex.species.get(id);
 		if (!species.exists || species.gen > 4) continue;
@@ -1051,6 +1052,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		BattleTeambuilderTable['gen4kaizo'].learnsets[id] = {};
 		for (const moveid in learnset) {
 			if (!learnset[moveid].some(source => source.startsWith('4'))) continue;
+			if (KaizoTMBans.includes(moveid) && learnset[moveid].every(source => source.startsWith('4M'))) continue;
 			BattleTeambuilderTable['gen4kaizo'].learnsets[id][moveid] = '4';
 		}
 	}
