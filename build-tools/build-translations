@@ -14,10 +14,6 @@ const OUTPUT_PATH = path.resolve(ROOT_PATH, 'play.pokemonshowdown.com/data/text'
 
 /** Mods the client ships data for (see build-indexes) */
 const CLIENT_MODS = ['gen3rs', 'gen3frlg', 'gen5bw1', 'gen7letsgo', 'gen8bdsp', 'gen9ssb', 'champions', 'gen4kaizo'];
-/**
- * Client mod IDs must look like `gen<N>...`, so client mods whose server mod is named differently
- * map to it here. Platinum Kaizo: the server's mod is data/mods/platinumkaizo-all.
- */
 const CLIENT_MOD_SOURCES = { gen4kaizo: 'platinumkaizo-all' };
 const serverModFor = mod => CLIENT_MOD_SOURCES[mod] || mod;
 

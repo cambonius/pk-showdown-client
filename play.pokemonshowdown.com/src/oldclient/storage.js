@@ -520,10 +520,6 @@ Storage.initTestClient = function () {
 		var get = $.get;
 		var post = $.post;
 		if (Config.selfhosted) {
-			// A Pokemon Showdown server is serving this page itself (e.g. Platinum Kaizo).
-			// Its own files (like /config/coil.json) are same-origin, so fetch them normally.
-			// Other sites (the official login server, Smogon) refuse cross-origin requests, so
-			// skip those instead of asking the user to copy data across by hand.
 			var sameOrigin = function (uri) {
 				return uri[0] === '/' && uri[1] !== '/';
 			};

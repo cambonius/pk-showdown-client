@@ -1219,7 +1219,6 @@ class BattlePokemonSearch extends BattleTypedSearch<'pokemon'> {
 		else if (this.formatType?.startsWith('bdsp') || this.formatType === 'letsgo' || this.formatType === 'stadium') {
 			tierSet = tierSet.slice(slices.Uber);
 		} else if (this.formatType === 'kaizo') {
-			// Kaizo tier formats list their own tier and below; other Kaizo formats list everything
 			const kaizoTier = (['OU', 'UU', 'RU', 'NU'] as const).find(tier => format.endsWith(toID(tier)));
 			tierSet = tierSet.slice(kaizoTier ? slices[kaizoTier] : slices.AG);
 		} else if (this.formatType === 'rs' || this.formatType === 'frlg') {
@@ -1886,7 +1885,7 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 					}
 					if (moves.includes(moveid)) continue;
 					moves.push(moveid);
-					if (moveid === 'sketch') sketch = true;
+					if (moveid === 'sketch' && this.formatType !== 'kaizo') sketch = true;
 					if (moveid === 'hiddenpower') {
 						moves.push(
 							'hiddenpowerbug', 'hiddenpowerdark', 'hiddenpowerdragon', 'hiddenpowerelectric', 'hiddenpowerfighting', 'hiddenpowerfire', 'hiddenpowerflying', 'hiddenpowerghost', 'hiddenpowergrass', 'hiddenpowerground', 'hiddenpowerice', 'hiddenpowerpoison', 'hiddenpowerpsychic', 'hiddenpowerrock', 'hiddenpowersteel', 'hiddenpowerwater'

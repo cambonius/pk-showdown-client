@@ -218,7 +218,6 @@ function toId() {
 		 */
 		getActionPHP: function () {
 			var ret = '/~~' + Config.server.id + '/action.php';
-			// a self-hosted server (Platinum Kaizo) answers action.php itself
 			if (Config.testclient && !Config.selfhosted) {
 				ret = 'https://' + Config.routes.client + ret;
 			}
@@ -288,7 +287,6 @@ function toId() {
 			}
 
 			if (Config.noguestsecurity) {
-				// The server has `noguestsecurity` on (no login server): just ask for the name.
 				try { localStorage.setItem('showdown_noguestsecurity_name', name); } catch (e) {}
 				app.trigger('loggedin');
 				app.send('/trn ' + name);
@@ -351,7 +349,6 @@ function toId() {
 				this.challstr = challstr;
 				var self = this;
 				if (Config.noguestsecurity) {
-					// No login server: reuse the last name picked on this computer, if any.
 					this.loaded = true;
 					var savedName = null;
 					try { savedName = localStorage.getItem('showdown_noguestsecurity_name'); } catch (e) {}

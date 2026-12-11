@@ -276,7 +276,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		8.6, 8.4, 8.2, -8.4, -8.6,
 		7.1,
 		5.1,
-		4.8, // Platinum Kaizo
+		4.8,
 		3.1, 3.11,
 	];
 
@@ -319,7 +319,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (isChampions || isNDChampions) genStr = 'champions';
 			return genStr;
 		})();
-		// the server mod this table's data comes from (`gen4kaizo` -> `platinumkaizo-all`)
 		const genDex = Dex.mod(serverModFor(gen));
 		// process.stdout.write("" + gen + (isDoubles ? " doubles" : "") + "... ");
 		const pokemon = Object.keys(Dex.data.Pokedex);
@@ -395,7 +394,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					return 'Regular';
 				}
 				if (isKaizo) {
-					// Kaizo tiers come from the server mod (data/mods/platinumkaizo-all/tiers.ts)
 					if (species.isNonstandard) {
 						if (species.isNonstandard === 'Unobtainable') return 'Unreleased';
 						return 'Illegal';
@@ -671,7 +669,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (formatSlices['DUU'] === undefined) formatSlices['DUU'] = formatSlices['New'];
 		}
 
-		const itemList = Object.keys(Dex.data.Items);
+		const itemList = Object.keys(isKaizo ? genDex.data.Items : Dex.data.Items);
 		itemList.sort();
 
 		const greatItems = [['header', "Popular items"]];
@@ -684,6 +682,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id of itemList) {
 			const item = genDex.items.get(id);
 			if (item.gen > genNum) {
+				continue;
+			}
+			if (isKaizo && !Dex.data.Items[id]) {
+				badItems.push(id);
 				continue;
 			}
 			if (item.isNonstandard && !isMetBattle) {
@@ -1038,7 +1040,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen5bw1'].learnsets[id][moveid] = '5';
 		}
 	}
-	// Platinum Kaizo: only Gen 4 sources count (the mod replaces learnsets with Kaizo's own)
 	const KaizoDex = Dex.mod(serverModFor('gen4kaizo'));
 	for (const id in KaizoDex.data.Learnsets) {
 		const species = KaizoDex.species.get(id);
@@ -1341,7 +1342,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const modDex = Dex.mod(serverModFor(mod));
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
-		// Platinum Kaizo moves later-gen moves/items into Gen 4, and changes weights
 		const isKaizo = mod === 'gen4kaizo';
 		const speciesKeys = isKaizo ? [...overrideSpeciesKeys, 'weightkg'] : overrideSpeciesKeys;
 		const moveKeys = isKaizo ? [...overrideMoveKeys, 'gen'] : overrideMoveKeys;
@@ -1372,6 +1372,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					overrideMoveData[id][key] = modEntry[key];
 				}
 			}
+			if (isKaizo && !Dex.data.Moves[id]) {
+				if (!overrideMoveData[id]) overrideMoveData[id] = {};
+				overrideMoveData[id].isNonstandard = null;
+			}
 		}
 
 		const overrideAbilityData = {};
@@ -1397,6 +1401,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					if (!overrideItemData[id]) overrideItemData[id] = {};
 					overrideItemData[id][key] = modEntry[key];
 				}
+			}
+			if (isKaizo && !Dex.data.Items[id]) {
+				if (!overrideItemData[id]) overrideItemData[id] = {};
+				overrideItemData[id].isNonstandard = null;
 			}
 		}
 	}
@@ -1445,6 +1453,10 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 		const move = Dex.moves.get(Moves[id].name);
 		if (move.basePowerCallback) Moves[id].basePowerCallback = true;
 	}
+	const KaizoMoves = Dex.mod(serverModFor('gen4kaizo')).data.Moves;
+	for (const id in KaizoMoves) {
+		if (!Moves[id]) Moves[id] = { ...KaizoMoves[id], isNonstandard: 'Past' };
+	}
 	const buf = 'exports.BattleMovedex = ' + es3stringify(Moves) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/moves.js', buf);
 	fs.writeFileSync('play.pokemonshowdown.com/data/moves.json', JSON.stringify(Moves));
@@ -1456,6 +1468,10 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 
 {
 	const Items = requireNoCache('../caches/pokemon-showdown/dist/data/items.js').Items;
+	const KaizoItems = Dex.mod(serverModFor('gen4kaizo')).data.Items;
+	for (const id in KaizoItems) {
+		if (!Items[id]) Items[id] = { ...KaizoItems[id], isNonstandard: 'Past' };
+	}
 	const buf = 'exports.BattleItems = ' + es3stringify(Items) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/items.js', buf);
 }
