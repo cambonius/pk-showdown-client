@@ -3596,6 +3596,7 @@
 		unChooseMove: function (moveName) {
 			var set = this.curSet;
 			if (!moveName || !set || this.curTeam.format === 'gen7hiddentype') return;
+			if (this.keepMaxIVs()) return;
 			if (moveName.substr(0, 13) === 'Hidden Power ') {
 				if (set.ivs) {
 					for (var i in set.ivs) {
@@ -3620,10 +3621,20 @@
 			}
 			return false;
 		},
+		keepMaxIVs: function () {
+			// Platinum Kaizo: IVs stay at 31 in every stat; never adjust them automatically.
+			// (The server fills in Hidden Power IVs itself when a set has Hidden Power and all 31s.)
+			return (this.curTeam.format || '').includes('platinumkaizo');
+		},
 		chooseMove: function (moveName, resetSpeed) {
 			var set = this.curSet;
 			if (!set) return;
 			var gen = this.curTeam.gen;
+			if (this.keepMaxIVs()) {
+				if (moveName === 'Return') set.happiness = 255;
+				if (moveName === 'Frustration') set.happiness = 0;
+				return;
+			}
 
 			var minSpe;
 			if (resetSpeed) minSpe = false;

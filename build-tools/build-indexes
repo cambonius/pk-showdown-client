@@ -1383,7 +1383,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const parentDex = Dex.forGen(modDex.gen);
 		const isKaizo = mod === 'gen4kaizo';
 		const speciesKeys = isKaizo ? [...overrideSpeciesKeys, 'weightkg'] : overrideSpeciesKeys;
-		const moveKeys = isKaizo ? [...overrideMoveKeys, 'gen'] : overrideMoveKeys;
+		const moveKeys = isKaizo ? [...overrideMoveKeys, 'gen', 'noPPBoosts'] : overrideMoveKeys;
 		const itemKeys = isKaizo ? [...overrideItemKeys, 'gen'] : overrideItemKeys;
 
 		const overrideSpeciesData = {};
