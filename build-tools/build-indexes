@@ -1050,8 +1050,18 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		}
 	}
 	const KaizoDex = Dex.mod(serverModFor('gen4kaizo'));
-	const { AGOnlyTMMoves } = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
+	const {
+		AGOnlyTMMoves, AGOnlyLearnsets,
+	} = require(`../caches/pokemon-showdown/dist/data/mods/${serverModFor('gen4kaizo')}/tiers`);
 	const KaizoTMBans = AGOnlyTMMoves.map(toID);
+	// Moves only Platinum Kaizo AG allows: TMs that OU bans, plus AGOnlyLearnsets
+	BattleTeambuilderTable['gen4kaizo'].agLearnsets = {};
+	const addAGMove = (id, moveid) => {
+		if (!BattleTeambuilderTable['gen4kaizo'].agLearnsets[id]) BattleTeambuilderTable['gen4kaizo'].agLearnsets[id] = {};
+		BattleTeambuilderTable['gen4kaizo'].agLearnsets[id][moveid] = '4';
+	};
+	const agOnlyLearners = {};
+	for (const move in AGOnlyLearnsets) agOnlyLearners[toID(move)] = AGOnlyLearnsets[move].map(toID);
 	for (const id in KaizoDex.data.Learnsets) {
 		const species = KaizoDex.species.get(id);
 		if (!species.exists || species.gen > 4) continue;
@@ -1061,8 +1071,14 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		BattleTeambuilderTable['gen4kaizo'].learnsets[id] = {};
 		for (const moveid in learnset) {
 			if (!learnset[moveid].some(source => source.startsWith('4'))) continue;
-			if (KaizoTMBans.includes(moveid) && learnset[moveid].every(source => source.startsWith('4M'))) continue;
+			if (KaizoTMBans.includes(moveid) && learnset[moveid].every(source => source.startsWith('4M'))) {
+				addAGMove(id, moveid);
+				continue;
+			}
 			BattleTeambuilderTable['gen4kaizo'].learnsets[id][moveid] = '4';
+		}
+		for (const moveid in agOnlyLearners) {
+			if (agOnlyLearners[moveid].includes(toID(species.baseSpecies))) addAGMove(id, moveid);
 		}
 	}
 	const {

@@ -3596,7 +3596,15 @@
 		unChooseMove: function (moveName) {
 			var set = this.curSet;
 			if (!moveName || !set || this.curTeam.format === 'gen7hiddentype') return;
-			if (this.keepMaxIVs()) return;
+			if (this.keepMaxIVs()) {
+				// Removing a typed Hidden Power puts the IVs back to 31
+				if (moveName.substr(0, 13) === 'Hidden Power ' && set.ivs) {
+					for (var stat in set.ivs) {
+						if (set.ivs[stat] === 30) set.ivs[stat] = 31;
+					}
+				}
+				return;
+			}
 			if (moveName.substr(0, 13) === 'Hidden Power ') {
 				if (set.ivs) {
 					for (var i in set.ivs) {
@@ -3622,8 +3630,8 @@
 			return false;
 		},
 		keepMaxIVs: function () {
-			// Platinum Kaizo: IVs stay at 31 in every stat; never adjust them automatically.
-			// (The server fills in Hidden Power IVs itself when a set has Hidden Power and all 31s.)
+			// Platinum Kaizo: IVs stay at 31 in every stat, except that a typed Hidden Power sets them like vanilla
+			// (the highest IVs that give that type at 70 BP). No other automatic changes, like 0 Atk or 0 Spe.
 			return (this.curTeam.format || '').includes('platinumkaizo');
 		},
 		chooseMove: function (moveName, resetSpeed) {
@@ -3631,6 +3639,11 @@
 			if (!set) return;
 			var gen = this.curTeam.gen;
 			if (this.keepMaxIVs()) {
+				if (moveName.substr(0, 13) === 'Hidden Power ') {
+					var kaizoHPivs = this.curTeam.dex.types.get(moveName.substr(13)).HPivs;
+					set.ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+					for (var hpStat in kaizoHPivs) set.ivs[hpStat] = kaizoHPivs[hpStat];
+				}
 				if (moveName === 'Return') set.happiness = 255;
 				if (moveName === 'Frustration') set.happiness = 0;
 				return;

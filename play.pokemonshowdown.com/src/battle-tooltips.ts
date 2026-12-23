@@ -3003,17 +3003,41 @@ export class BattleTooltips {
 			}
 		}
 		const tier = this.battle.tier;
-		if (!text && abilityData.possibilities.length && !hidePossible &&
-			!(tier.includes('Almost Any Ability') || tier.includes('Hackmons') ||
-				tier.includes('Inheritance') || tier.includes('Metronome'))) {
+		const possibilities = this.getLegalAbilities(clientPokemon, serverPokemon, abilityData.possibilities);
+		const anyAbility = tier.includes('Almost Any Ability') || tier.includes('Hackmons') ||
+			tier.includes('Inheritance') || tier.includes('Metronome');
+		if (!text && possibilities.length === 1 && !hidePossible && !anyAbility) {
+			// Only one legal ability (e.g. Slaking's Truant): show it as known instead of "? (Truant)"
+			text = `<small>${TL.label(TL`Ability`)}</small>` + TL(this.battle.dex.abilities.get(possibilities[0]));
+		}
+		if (!text && possibilities.length && !hidePossible && !anyAbility) {
 			let parenthetical = '';
-			for (const next of abilityData.possibilities.map(ability => TL(this.battle.dex.abilities.get(ability)))) {
+			for (const next of possibilities.map(ability => TL(this.battle.dex.abilities.get(ability)))) {
 				parenthetical = parenthetical ? parenthetical + TL`, ${next}` : next;
 			}
 			text = '<small>' + TL.label(TL`Ability`) + '</small>' + TL`?` + TL` (${parenthetical})`;
 		}
 		// misbehaving ad (see 8c8b1175)
 		return text.replace(/Download/g, 'Down<!-- -->load');
+	}
+	/**
+	 * The species' possible abilities, without duplicates, and in Platinum Kaizo OU formats without
+	 * abilities the format bans (AG-only abilities like Drought, and species bans like Vibrava's Tinted Lens).
+	 */
+	getLegalAbilities(clientPokemon: Pokemon | null, serverPokemon: ServerPokemon | null | undefined, abilities: string[]) {
+		let legal = abilities.filter((ability, i) => abilities.indexOf(ability) === i);
+		const format = toID(this.battle.tier);
+		const bans = window.BattleTeambuilderTable?.['gen4kaizo']?.bans;
+		if (bans && format.includes('platinumkaizo') && !format.includes('platinumkaizoag')) {
+			const speciesForme = clientPokemon?.getSpeciesForme() || serverPokemon?.speciesForme || '';
+			const baseSpecies = toID(this.battle.dex.species.get(speciesForme).baseSpecies);
+			const speciesBans: string[] = bans.speciesAbilities[baseSpecies] || [];
+			const isBanned = (ability: string) => bans.abilities.includes(toID(ability)) || speciesBans.includes(toID(ability));
+			const allowed = legal.filter(ability => !isBanned(ability));
+			// Keep the full list if the bans would leave nothing (the species itself is likely banned)
+			if (allowed.length) legal = allowed;
+		}
+		return legal;
 	}
 }
 

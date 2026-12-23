@@ -924,7 +924,19 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		const kept = results.filter(row => !isBanned(row));
 		return kept.filter((row, i) => row[0] !== 'header' || (i + 1 < kept.length && kept[i + 1][0] !== 'header'));
 	}
+	protected static kaizoAGLearnsets: any = null;
 	protected getLearnsetTable() {
+		if (this.formatType === 'kaizo' && this.format.includes('platinumkaizoag')) {
+			// AG adds the moves that only AG allows to the Kaizo learnsets
+			const kaizo = BattleTeambuilderTable['gen4kaizo'];
+			if (!BattleTypedSearch.kaizoAGLearnsets && kaizo?.agLearnsets) {
+				const learnsets: { [id: string]: { [moveid: string]: string } } = {};
+				for (const id in kaizo.learnsets) learnsets[id] = { ...kaizo.learnsets[id] };
+				for (const id in kaizo.agLearnsets) learnsets[id] = { ...learnsets[id], ...kaizo.agLearnsets[id] };
+				BattleTypedSearch.kaizoAGLearnsets = { learnsets };
+			}
+			if (BattleTypedSearch.kaizoAGLearnsets) return BattleTypedSearch.kaizoAGLearnsets;
+		}
 		// Doubles tables share learnsets with their singles counterparts
 		const key = this.getTableKey().replace(/doubles$/, '');
 		// Only some tables have their own learnsets
@@ -1899,7 +1911,7 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 					if (moves.includes(moveid)) continue;
 					moves.push(moveid);
 					if (moveid === 'sketch' && this.formatType !== 'kaizo') sketch = true;
-					if (moveid === 'hiddenpower' && this.formatType !== 'kaizo') { // Kaizo: no typed (fixed 70 BP) Hidden Powers
+					if (moveid === 'hiddenpower') {
 						moves.push(
 							'hiddenpowerbug', 'hiddenpowerdark', 'hiddenpowerdragon', 'hiddenpowerelectric', 'hiddenpowerfighting', 'hiddenpowerfire', 'hiddenpowerflying', 'hiddenpowerghost', 'hiddenpowergrass', 'hiddenpowerground', 'hiddenpowerice', 'hiddenpowerpoison', 'hiddenpowerpsychic', 'hiddenpowerrock', 'hiddenpowersteel', 'hiddenpowerwater'
 						);

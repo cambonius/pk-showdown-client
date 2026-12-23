@@ -51,7 +51,12 @@ export class BattleBGM {
 
 	actuallyResume() {
 		if (this !== BattleSound.currentBgm()) return;
-		if (this.isActuallyPlaying) return;
+		if (this.isActuallyPlaying) {
+			// Already playing: apply the current volume right away, so the music slider works
+			// without having to mute and unmute
+			if (this.sound) this.sound.volume = BattleSound.bgmVolume / 100;
+			return;
+		}
 
 		if (!this.sound) this.sound = BattleSound.getSound(this.url);
 		if (!this.sound) return;
